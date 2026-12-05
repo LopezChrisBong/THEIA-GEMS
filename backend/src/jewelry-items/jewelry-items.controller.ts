@@ -57,6 +57,12 @@ export class JewelryItemsController {
     return this.jewelryItemsService.findAll(branchId, status, categoryId, supplierId, jewelryTypeId);
   }
 
+  // Must come before `:id` — otherwise "deleted" would be parsed as a numeric id and 400.
+  @Get('deleted')
+  findDeleted(): Promise<JewelryItem[]> {
+    return this.jewelryItemsService.findDeleted();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number): Promise<JewelryItem> {
     return this.jewelryItemsService.findOne(id);
@@ -68,6 +74,11 @@ export class JewelryItemsController {
     @Body() updateJewelryItemDto: UpdateJewelryItemDto,
   ): Promise<JewelryItem> {
     return this.jewelryItemsService.update(id, updateJewelryItemDto);
+  }
+
+  @Patch(':id/restore')
+  restore(@Param('id', ParseIntPipe) id: number): Promise<JewelryItem> {
+    return this.jewelryItemsService.restore(id);
   }
 
   @Delete(':id')
