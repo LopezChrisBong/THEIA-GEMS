@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { TransfersService } from './transfers.service';
@@ -69,8 +70,9 @@ export class TransfersController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateTransferDto: UpdateTransferDto,
+    @Body('performedBy') performedBy: number,
   ): Promise<Transfer> {
-    return this.transfersService.update(id, updateTransferDto);
+    return this.transfersService.update(id, updateTransferDto, Number(performedBy));
   }
 
   @Patch(':id/approve')
@@ -115,7 +117,10 @@ export class TransfersController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.transfersService.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('performedBy') performedBy: string,
+  ): Promise<void> {
+    return this.transfersService.remove(id, Number(performedBy));
   }
 }

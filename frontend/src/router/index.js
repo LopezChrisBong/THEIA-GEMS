@@ -46,6 +46,7 @@ import InventoryReport from '@/views/Pages/InventoryReport.vue';
 import NotificationsTest from '@/views/Pages/NotificationsTest.vue';
 import PrintTest from '@/views/Pages/PrintTest.vue';
 import AssignNotificationBell from '@/views/Pages/AssignNotificationBell.vue';
+import DeletedItems from '@/views/Pages/DeletedItems.vue';
 // import OPCR from "../views/Pages/OPCR.vue";
 // Vue.use(VueRouter);
 
@@ -328,6 +329,11 @@ const routes = [
         path: "print-test",
         component: PrintTest,
         meta: { title: "Receipt Print Test", authRequired: true },
+      },
+      {
+        path: "deleted-items",
+        component: DeletedItems,
+        meta: { title: "Deleted Items", authRequired: true },
       },
     ],
   },

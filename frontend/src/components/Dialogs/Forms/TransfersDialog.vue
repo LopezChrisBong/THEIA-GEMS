@@ -94,12 +94,12 @@
                     item-title="label"
                     item-value="value"
                     label="Status"
-                    :rules="[formRules.required]"
                     variant="outlined"
                     density="compact"
                     color="primary"
-                    hint="Current status"
+                    hint="Changes only through Approve, Dispatch and Receive"
                     persistent-hint
+                    disabled
                   />
                 </v-col>
 
@@ -493,7 +493,7 @@ export default {
         transferNumber: this.transferNumber,
         fromBranchId: this.fromBranchId,
         toBranchId: this.toBranchId,
-        status: this.status,
+        status: "pending",
         transferDate: this.transferDate,
         receivedDate: this.receivedDate || null,
         notes: this.notes || null,
@@ -520,10 +520,10 @@ export default {
       this.axiosCall("/transfers/" + this.id, "PATCH", {
         fromBranchId: this.fromBranchId,
         toBranchId: this.toBranchId,
-        status: this.status,
         transferDate: this.transferDate,
         receivedDate: this.receivedDate || null,
         notes: this.notes || null,
+        performedBy: Number(this.$store.state.user?.userID || this.$store.state.user?.id),
       })
         .then((res) => {
           if (res && (res.status === 200 || res.status === 204)) {

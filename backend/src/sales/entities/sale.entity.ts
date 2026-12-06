@@ -32,6 +32,7 @@ export enum SalesChannel {
   IG = 'ig',
   WEBSITE = 'website',
   WALK_IN = 'walk_in',
+  FACEBOOK = 'facebook',
 }
 
 @Entity('sales')

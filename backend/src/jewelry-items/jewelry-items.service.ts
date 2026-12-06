@@ -148,6 +148,23 @@ export class JewelryItemsService {
     return this.attachAddedByNames(items);
   }
 
+  async findDeleted(): Promise<JewelryItem[]> {
+    const items = await this.jewelryItemRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.category', 'category')
+      .leftJoinAndSelect('item.stoneType', 'stoneType')
+      .leftJoinAndSelect('item.jewelryType', 'jewelryType')
+      .leftJoinAndSelect('item.branch', 'branch')
+      .leftJoinAndSelect('item.supplier', 'supplier')
+      .leftJoinAndSelect('item.parentItem', 'parentItem')
+      .leftJoinAndSelect('item.children', 'children')
+      .leftJoinAndSelect('item.images', 'images')
+      .where('item.isActive = :isActive', { isActive: false })
+      .orderBy('item.updatedAt', 'DESC')
+      .getMany();
+    return this.attachAddedByNames(items);
+  }
+
   async findOne(id: number): Promise<JewelryItem> {
     const jewelryItem = await this.jewelryItemRepository.findOne({
       where: { id },
@@ -294,5 +311,12 @@ export class JewelryItemsService {
     const jewelryItem = await this.findOne(id);
     jewelryItem.isActive = false;
     await this.jewelryItemRepository.save(jewelryItem);
+  }
+
+  async restore(id: number): Promise<JewelryItem> {
+    const jewelryItem = await this.findOne(id);
+    jewelryItem.isActive = true;
+    await this.jewelryItemRepository.save(jewelryItem);
+    return this.findOne(id);
   }
 }

@@ -11,7 +11,7 @@ export default {
         token: "",
         apiUrl: process.env.VUE_APP_SERVER,
         eventHub,
-        MAX_DISCOUNT_AMOUNT: 10000,
+        MAX_DISCOUNT_AMOUNT: 30000,
         formRules: {
             amountExceeded: function(amount, principal, num_of_months) {
               if (parseFloat(amount) <= parseFloat(principal)) {
@@ -274,8 +274,8 @@ export default {
                 return true;
               }
               return (
-                Number(value) <= 10000 ||
-                "Discount cannot exceed ₱10,000.00"
+                Number(value) <= 30000 ||
+                "Discount cannot exceed ₱30,000.00"
               );
             },
           },
@@ -356,7 +356,9 @@ export default {
           }
     
           return axios(options).catch((error) => {
-            if (error.response.statusCode == 401) {
+            // No response at all (server down / network error): resolve with undefined
+            // like a failed call, instead of throwing on error.response.
+            if (error.response?.status == 401) {
               console.log(error);
               this.deleteToken();
               this.logout();

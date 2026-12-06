@@ -124,6 +124,9 @@
           <button class="channel-tab" :class="{ sel: salesChannel === 'website' }" @click="salesChannel = 'website'">
             <v-icon size="13">mdi-web</v-icon> Website
           </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
+            <v-icon size="13">mdi-facebook</v-icon> Facebook
+          </button>
         </div>
 
         <div class="fld-lbl" style="margin-top:12px">Customer <span class="req">*</span></div>
@@ -271,6 +274,9 @@
           <button class="channel-tab" :class="{ sel: salesChannel === 'website' }" @click="salesChannel = 'website'">
             <v-icon size="13">mdi-web</v-icon> Website
           </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
+            <v-icon size="13">mdi-facebook</v-icon> Facebook
+          </button>
         </div>
 
         <div class="install-notice" style="margin-top:12px">
@@ -405,6 +411,9 @@
           </button>
           <button class="channel-tab" :class="{ sel: salesChannel === 'website' }" @click="salesChannel = 'website'">
             <v-icon size="13">mdi-web</v-icon> Website
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
+            <v-icon size="13">mdi-facebook</v-icon> Facebook
           </button>
         </div>
 
@@ -2244,7 +2253,7 @@ ${payLines}
 .pay-meth.sel { border-color: #9B6B3A; color: #9B6B3A; background: #EDE0CC; font-weight: 500; }
 
 /* Sales Channel */
-.channel-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 7px; margin-bottom: 12px; }
+.channel-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; margin-bottom: 12px; }
 .channel-tab {
   display: flex; align-items: center; justify-content: center; gap: 4px;
   background: #F5EFE4; border: 1px solid rgba(155,107,58,0.16);
