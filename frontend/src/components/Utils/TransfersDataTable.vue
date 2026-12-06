@@ -55,14 +55,22 @@
               <td class="dim">{{ formatDate(item.receivedDate) }}</td>
               <td>
                 <div class="act-btns">
+                  <button v-if="item.status === 'pending' && isOwner" class="act-btn receive" title="Approve Transfer" @click="openDecision(item, 'approve')">
+                    <v-icon size="14">mdi-check-decagram-outline</v-icon>
+                  </button>
+                  <button v-if="item.status === 'pending' && isOwner" class="act-btn del" title="Reject Transfer" @click="openDecision(item, 'reject')">
+                    <v-icon size="14">mdi-close-octagon-outline</v-icon>
+                  </button>
                   <button v-if="item.status === 'approved' && canDispatch(item)" class="act-btn dispatch" title="Dispatch (Mark In Transit)" @click="openDispatch(item)">
                     <v-icon size="14">mdi-truck-delivery-outline</v-icon>
                   </button>
                   <button v-if="item.status === 'in_transit' && canReceive(item)" class="act-btn receive" title="Receive Items" @click="openReceive(item)">
                     <v-icon size="14">mdi-package-variant-closed-check</v-icon>
                   </button>
-                  <button class="act-btn" title="Edit" @click="editItem(item)"><v-icon size="14">mdi-pencil-outline</v-icon></button>
-                  <button class="act-btn del" title="Delete" @click="deleteItem(item)" :disabled="item.status !== 'pending'"><v-icon size="14">mdi-delete-outline</v-icon></button>
+                  <template v-if="item.status === 'pending' && canManage(item)">
+                    <button class="act-btn" title="Edit" @click="editItem(item)"><v-icon size="14">mdi-pencil-outline</v-icon></button>
+                    <button class="act-btn del" title="Delete" @click="deleteItem(item)"><v-icon size="14">mdi-delete-outline</v-icon></button>
+                  </template>
                 </div>
               </td>
             </tr>
@@ -160,6 +168,26 @@
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="dialogDecision" max-width="500">
+      <v-card style="border-radius: 16px; border: 1px solid rgba(155,107,58,0.16);">
+        <v-card-title class="text-h6" style="font-family: 'Cormorant Garamond', serif;">
+          {{ decisionAction === 'approve' ? 'Approve Transfer' : 'Reject Transfer' }}
+        </v-card-title>
+        <v-card-text style="color: #6B4A30;">
+          {{ decisionAction === 'approve' ? 'Approve' : 'Reject' }} transfer <strong>{{ decisionData?.transferNumber }}</strong>
+          ({{ decisionData?.fromBranch?.branchName }} → {{ decisionData?.toBranch?.branchName }})?
+          <span v-if="decisionAction === 'approve'"> The sending branch will then be able to dispatch it.</span>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <button class="btn-cancel-proto" @click="dialogDecision = false">Cancel</button>
+          <button :class="decisionAction === 'approve' ? 'btn-approve-proto' : 'btn-danger-proto'" @click="confirmDecision" :disabled="deciding">
+            {{ deciding ? 'Saving...' : (decisionAction === 'approve' ? 'Approve' : 'Reject') }}
+          </button>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <fade-away-message-component displayType="variation2" v-model="fadeAwayMessage.show" :message="fadeAwayMessage.message" :header="fadeAwayMessage.header" :top="fadeAwayMessage.top" :type="fadeAwayMessage.type" />
   </v-container>
 </template>
@@ -177,9 +205,17 @@ export default {
     expandedId: null,
     itemsMap: {},
     itemsLoading: {},
+    dialogDecision: false, decisionData: null, decisionAction: null, deciding: false,
     fadeAwayMessage: { show: false, type: "success", header: "Success", message: "", top: 10 },
   }),
   computed: {
+    // The owner account has no branch; every branch staff account does.
+    isOwner() {
+      return !this.$store.state.user?.branchId;
+    },
+    currentUserId() {
+      return Number(this.$store.state.user?.userID || this.$store.state.user?.id);
+    },
     filteredData() {
       if (!this.search) return this.data;
       const q = this.search.toLowerCase();
@@ -221,7 +257,7 @@ export default {
     deleteItem(item) { this.dialogConfirmDelete = true; this.deleteData = item; },
     confirmDelete() {
       this.deleting = true;
-      this.axiosCall("/transfers/" + this.deleteData.id, "DELETE")
+      this.axiosCall("/transfers/" + this.deleteData.id + "?performedBy=" + this.currentUserId, "DELETE")
         .then((r) => {
           if (r && (r.status === 200 || r.status === 204)) {
             this.fadeAwayMessage = { show: true, type: "success", header: "Success", message: "Transfer deleted", top: 10 };
@@ -234,9 +270,36 @@ export default {
         .catch((e) => { this.fadeAwayMessage = { show: true, type: "error", header: "Error", message: e?.response?.data?.message || "Failed to delete", top: 10 }; })
         .finally(() => { this.deleting = false; });
     },
+    // Sending branch or owner — the receiving branch can't edit or delete.
+    canManage(item) {
+      const branchId = this.$store.state.user?.branchId;
+      return !branchId || branchId === item.fromBranchId;
+    },
+    openDecision(item, action) {
+      this.decisionData = item;
+      this.decisionAction = action;
+      this.dialogDecision = true;
+    },
+    confirmDecision() {
+      this.deciding = true;
+      const action = this.decisionAction;
+      this.axiosCall("/transfers/" + this.decisionData.id + "/" + action, "PATCH", { approvedBy: this.currentUserId })
+        .then((r) => {
+          if (r && r.status === 200) {
+            this.fadeAwayMessage = { show: true, type: "success", header: "Success", message: action === "approve" ? "Transfer approved" : "Transfer rejected", top: 10 };
+            this.dialogDecision = false;
+            this.decisionData = null;
+            this.initialize();
+          } else {
+            this.fadeAwayMessage = { show: true, type: "error", header: "Error", message: r?.data?.message || "Failed to " + action + " transfer", top: 10 };
+          }
+        })
+        .catch((e) => { this.fadeAwayMessage = { show: true, type: "error", header: "Error", message: e?.response?.data?.message || "Failed to " + action + " transfer", top: 10 }; })
+        .finally(() => { this.deciding = false; });
+    },
     canDispatch(item) {
       const branchId = this.$store.state.user?.branchId;
-      // null/undefined branchId = superadmin/owner, no branch restriction
+      // null/undefined branchId = owner, no branch restriction
       return !branchId || branchId === item.fromBranchId;
     },
     canReceive(item) {
@@ -311,6 +374,7 @@ td.mono, .mono { font-family: monospace; font-size: 12px; color: #9B6B3A; font-w
 .empty-title { font-size: 14px; font-weight: 500; color: #6B4A30; }
 .btn-cancel-proto { background: none; border: 1px solid rgba(155,107,58,0.16); padding: 8px 16px; border-radius: 8px; font-size: 13px; font-family: 'Outfit'; color: #9A7858; cursor: pointer; margin-right: 8px; }
 .btn-danger-proto { background: #B84040; color: #FDFAF6; border: none; padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; font-family: 'Outfit'; cursor: pointer; }
+.btn-approve-proto { background: #3D7A5A; color: #FDFAF6; border: none; padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; font-family: 'Outfit'; cursor: pointer; }
 
 /* Expanded sub-row */
 .sub-row { background: #F9F3EA; }

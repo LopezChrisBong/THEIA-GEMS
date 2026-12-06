@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -90,6 +91,7 @@ export class TransfersService {
     }
 
     const transfer = this.transferRepository.create(createTransferDto);
+    transfer.status = TransferStatus.PENDING;
     const saved = await this.transferRepository.save(transfer);
 
     // Load branch info for notification
@@ -195,12 +197,57 @@ export class TransfersService {
     return this.findByStatus(TransferStatus.PENDING);
   }
 
-  async update(id: number, updateTransferDto: UpdateTransferDto): Promise<Transfer> {
-    const transfer = await this.findOne(id);
+  /** Branch of the given user; null means the owner, who has no branch restriction. */
+  private async getUserBranchId(userId: number): Promise<number | null> {
+    const userDetail = await this.userDetailRepository.findOne({ where: { userID: userId } });
+    return userDetail?.branchId ?? null;
+  }
 
-    if (updateTransferDto.transferNumber && updateTransferDto.transferNumber !== transfer.transferNumber) {
+  /** Only the sending branch or the owner may edit or delete a transfer. */
+  private async assertCanManage(transfer: Transfer, performedBy: number): Promise<void> {
+    if (!performedBy) {
+      throw new BadRequestException('performedBy is required');
+    }
+    const branchId = await this.getUserBranchId(performedBy);
+    if (branchId && branchId !== transfer.fromBranchId) {
+      throw new ForbiddenException(
+        'Only the sending branch or the owner can modify this transfer',
+      );
+    }
+  }
+
+  private async assertIsOwner(userId: number, action: string): Promise<void> {
+    if (!userId) {
+      throw new BadRequestException('approvedBy is required');
+    }
+    if (await this.getUserBranchId(userId)) {
+      throw new ForbiddenException(`Only the owner can ${action} transfers`);
+    }
+  }
+
+  async update(id: number, updateTransferDto: UpdateTransferDto, performedBy: number): Promise<Transfer> {
+    // Loaded without relations on purpose: with fromBranch/toBranch attached, TypeORM
+    // derives the FK columns from those stale relation objects on save() and silently
+    // discards a changed fromBranchId/toBranchId.
+    const transfer = await this.transferRepository.findOne({ where: { id } });
+    if (!transfer) {
+      throw new NotFoundException(`Transfer with ID ${id} not found`);
+    }
+
+    if (transfer.status !== TransferStatus.PENDING) {
+      throw new BadRequestException('Only pending transfers can be edited');
+    }
+    await this.assertCanManage(transfer, performedBy);
+
+    const { status, ...changes } = updateTransferDto as UpdateTransferDto & { performedBy?: number };
+    delete (changes as { performedBy?: number }).performedBy;
+    if (status && status !== transfer.status) {
+      throw new BadRequestException('Status can only be changed through Approve, Reject, Dispatch or Receive');
+    }
+
+    if (changes.transferNumber && changes.transferNumber !== transfer.transferNumber) {
       const existing = await this.transferRepository.findOne({
-        where: { transferNumber: updateTransferDto.transferNumber },
+        where: { transferNumber: changes.transferNumber },
       });
 
       if (existing) {
@@ -208,8 +255,15 @@ export class TransfersService {
       }
     }
 
-    Object.assign(transfer, updateTransferDto);
-    return this.transferRepository.save(transfer);
+    const fromBranchId = changes.fromBranchId ?? transfer.fromBranchId;
+    const toBranchId = changes.toBranchId ?? transfer.toBranchId;
+    if (fromBranchId === toBranchId) {
+      throw new BadRequestException('Cannot transfer to the same branch');
+    }
+
+    Object.assign(transfer, changes);
+    await this.transferRepository.save(transfer);
+    return this.findOne(id);
   }
 
   async approve(id: number, approvedBy: number): Promise<Transfer> {
@@ -218,6 +272,7 @@ export class TransfersService {
     if (transfer.status !== TransferStatus.PENDING) {
       throw new BadRequestException('Only pending transfers can be approved');
     }
+    await this.assertIsOwner(approvedBy, 'approve');
 
     transfer.status = TransferStatus.APPROVED;
     transfer.approvedBy = approvedBy;
@@ -241,12 +296,22 @@ export class TransfersService {
     if (transfer.status !== TransferStatus.PENDING) {
       throw new BadRequestException('Only pending transfers can be rejected');
     }
+    await this.assertIsOwner(approvedBy, 'reject');
 
     transfer.status = TransferStatus.REJECTED;
     transfer.approvedBy = approvedBy;
     transfer.approvedAt = new Date();
 
-    return this.transferRepository.save(transfer);
+    const saved = await this.transferRepository.save(transfer);
+    this.transactionLogsService.log({
+      transactionType: 'Transfer Rejected',
+      transactionId: saved.id,
+      tableName: 'transfers',
+      action: TransactionAction.UPDATE,
+      performedBy: approvedBy,
+      newValues: { transferNumber: saved.transferNumber, status: saved.status },
+    });
+    return saved;
   }
 
   /** Mark as dispatched (in transit). Records who physically sent the items. */
@@ -368,12 +433,13 @@ export class TransfersService {
     return this.receive(id, transfer.requestedBy);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, performedBy: number): Promise<void> {
     const transfer = await this.findOne(id);
 
     if (transfer.status !== TransferStatus.PENDING) {
       throw new BadRequestException('Only pending transfers can be deleted');
     }
+    await this.assertCanManage(transfer, performedBy);
 
     await this.transferRepository.remove(transfer);
   }

@@ -259,6 +259,7 @@ export default {
 
       this.axiosCall("/assigned-modules/getMyAssignedModules/my", "GET").then(
         (resp) => {
+          if (!resp?.data?.assign_mods) return;
           this.links = JSON.parse(resp.data.assign_mods);
           this.links.push({
             title: "Notifications Test",
@@ -299,13 +300,13 @@ export default {
 
     getMyNotifs() {
       this.axiosCall("/notifications/getMyNotifs", "GET").then(
-        (res) => (this.notification_items = res.data),
+        (res) => { if (res) this.notification_items = res.data; },
       );
     },
 
     getMyNewNotifsCount() {
       this.axiosCall("/notifications/getMyNewNotifsCount", "GET").then(
-        (res) => (this.notif_cnt = res.data),
+        (res) => { if (res) this.notif_cnt = res.data; },
       );
     },
 

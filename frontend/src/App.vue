@@ -94,6 +94,8 @@ export default {
 
       this.axiosCall("/auth/current_user", "GET")
         .then((res) => {
+          // No response = server unreachable; keep the session rather than logging out.
+          if (!res?.data) return;
           if (res.data.statusCode !== 401) {
             this.$store.dispatch("setUser", res.data.userdetail);
             this.$store.dispatch("setIsAuthenticated", 1);
