@@ -15,6 +15,10 @@
           <v-icon size="13" color="#9B6B3A">mdi-file-upload-outline</v-icon>
           Import
         </button>
+        <button v-if="!userBranchId" class="btn-import" @click="openExport()">
+          <v-icon size="13" color="#9B6B3A">mdi-file-download-outline</v-icon>
+          Export
+        </button>
         <button class="btn-add" @click="addNew()">
           <v-icon size="13" color="white">mdi-plus</v-icon>
           Add Item
@@ -458,6 +462,46 @@
       </v-card>
     </v-dialog>
 
+    <!-- Export Excel Dialog (owner only) -->
+    <v-dialog v-model="dialogExport" max-width="460" persistent>
+      <v-card class="rounded-lg">
+        <v-card-title class="px-6 py-4" style="background: linear-gradient(135deg, #faf7f4, #ffffff);">
+          <v-icon class="mr-2" color="#8e6e25">mdi-file-download-outline</v-icon>
+          <span class="text-h6 font-weight-medium">Export Items to Excel</span>
+        </v-card-title>
+        <v-divider />
+        <v-card-text class="pa-6">
+          <div class="text-body-2 mb-4" style="color: #9A7858;">
+            Only available (In Stock) items are exported.
+          </div>
+          <v-select
+            v-model="exportBranchId"
+            :items="exportBranchOptions"
+            item-title="branchName"
+            item-value="branchId"
+            label="Branch *"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-card-text>
+        <v-card-actions class="px-6 pb-4">
+          <v-spacer />
+          <v-btn variant="text" color="red" :disabled="exportLoading" @click="dialogExport = false">Cancel</v-btn>
+          <v-btn
+            color="#8e6e25"
+            variant="flat"
+            :disabled="!exportBranchId"
+            :loading="exportLoading"
+            @click="exportItems()"
+          >
+            <v-icon start>mdi-download</v-icon>
+            Export
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Import Excel Dialog -->
     <v-dialog v-model="dialogImport" max-width="900" scrollable>
       <v-card class="rounded-lg">
@@ -665,6 +709,9 @@ export default {
     sortKey: "itemCode",
     sortDir: "asc",
     dialogConfirmDelete: false,
+    dialogExport: false,
+    exportBranchId: null,
+    exportLoading: false,
     dialogImport: false,
     dialogImportResult: false,
     importFile: null,
@@ -701,6 +748,10 @@ export default {
     userBranchId() {
       const id = this.$store.state.user?.branchId;
       return id ? Number(id) : null;
+    },
+
+    exportBranchOptions() {
+      return [{ branchId: "ALL", branchName: "All Branches" }, ...this.branchList];
     },
 
     filteredData() {
@@ -1381,6 +1432,79 @@ export default {
       this.importPreviewData = [];
       this.importDuplicateCodes = [];
       this.importFile = null;
+    },
+
+    openExport() {
+      this.exportBranchId = null;
+      this.dialogExport = true;
+    },
+
+    showExportMessage(type, header, message) {
+      this.fadeAwayMessage.show = true;
+      this.fadeAwayMessage.type = type;
+      this.fadeAwayMessage.header = header;
+      this.fadeAwayMessage.message = message;
+    },
+
+    async exportItems() {
+      if (!this.exportBranchId) return;
+      const isAll = this.exportBranchId === "ALL";
+      let url = "/jewelry-items?status=IN_STOCK";
+      if (!isAll) url += `&branchId=${this.exportBranchId}`;
+
+      this.exportLoading = true;
+      try {
+        const res = await this.axiosCall(url, "GET");
+        const items = res?.data;
+        if (!Array.isArray(items)) {
+          this.showExportMessage("error", "Export Failed", "Could not load items. Please try again.");
+          return;
+        }
+        if (!items.length) {
+          this.showExportMessage("warning", "Nothing to Export", "No available items found for the selected branch.");
+          return;
+        }
+
+        const rows = items.map((it) => ({
+          item_code: it.itemCode ?? "",
+          category: it.category?.categoryName ?? "",
+          name: it.name ?? "",
+          color: it.color ?? "",
+          material: it.material ?? "",
+          stone_type: it.stoneType?.name ?? "",
+          jewelry_type: it.jewelryType?.name ?? "",
+          gold_type: it.goldType ?? "",
+          carat: it.carat ?? "",
+          gold_weight: it.goldWeight ?? "",
+          size: it.size ?? "",
+          price: it.price != null ? Number(it.price) : "",
+          cost: it.cost != null ? Number(it.cost) : "",
+          status: it.status ?? "",
+          branch: it.branch?.branchName ?? "",
+          supplier: it.supplier?.supplierName ?? "",
+          supplier_code: it.supplierCode ?? "",
+          parent_item: it.parentItem?.itemCode ?? "",
+          description: it.description ?? "",
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Items");
+
+        const branchLabel = isAll
+          ? "All_Branches"
+          : (this.branchList.find((b) => b.branchId === this.exportBranchId)?.branchName || "Branch")
+              .replace(/[^\w-]+/g, "_");
+        const today = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `Items_${branchLabel}_${today}.xlsx`);
+
+        this.dialogExport = false;
+        this.showExportMessage("success", "Export Complete", `${rows.length} item(s) exported.`);
+      } catch (e) {
+        this.showExportMessage("error", "Export Failed", "Something went wrong while exporting.");
+      } finally {
+        this.exportLoading = false;
+      }
     },
 
     closeImport() {
