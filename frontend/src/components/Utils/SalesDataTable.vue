@@ -448,7 +448,7 @@ export default {
     },
 
     formatChannel(ch) {
-      const map = { walk_in: "Walk-in", ig: "Instagram", website: "Website", facebook: "Facebook" };
+      const map = { walk_in: "Walk-in", ig: "Instagram", website: "Website", facebook: "Facebook", whatsapp: "WhatsApp", viber: "Viber" };
       return map[ch] || (ch ? ch.charAt(0).toUpperCase() + ch.slice(1) : "—");
     },
 
@@ -469,7 +469,7 @@ export default {
     },
 
     getChannelClass(ch) {
-      const map = { walk_in: "r-channel-walkin", ig: "r-channel-ig", website: "r-channel-web", facebook: "r-channel-fb" };
+      const map = { walk_in: "r-channel-walkin", ig: "r-channel-ig", website: "r-channel-web", facebook: "r-channel-fb", whatsapp: "r-channel-wa", viber: "r-channel-viber" };
       return map[ch] || "r-default";
     },
 
@@ -559,6 +559,8 @@ export default {
 .r-channel-ig { background: rgba(180,60,130,0.1); color: #B43C82; }
 .r-channel-web { background: rgba(90,122,155,0.12); color: #5A7A9B; }
 .r-channel-fb { background: rgba(24,119,242,0.1); color: #1877F2; }
+.r-channel-wa { background: rgba(37,211,102,0.12); color: #128C4A; }
+.r-channel-viber { background: rgba(115,96,242,0.1); color: #7360F2; }
 .r-paymethod { background: rgba(100,100,180,0.1); color: #4A4A9B; }
 .r-printed { background: rgba(61,122,90,0.1); color: #3D7A5A; }
 .r-not-printed { background: rgba(155,107,58,0.1); color: #9B6B3A; }

@@ -127,6 +127,12 @@
           <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
             <v-icon size="13">mdi-facebook</v-icon> Facebook
           </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'whatsapp' }" @click="salesChannel = 'whatsapp'">
+            <v-icon size="13">mdi-whatsapp</v-icon> WhatsApp
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'viber' }" @click="salesChannel = 'viber'">
+            <v-icon size="13">mdi-phone-message-outline</v-icon> Viber
+          </button>
         </div>
 
         <div class="fld-lbl" style="margin-top:12px">Customer <span class="req">*</span></div>
@@ -188,7 +194,7 @@
         <div v-for="(ap, idx) in validAdditionalPayments" :key="'brk-ap-' + idx" class="brk-row">
           <span>{{ ap.label || 'Additional Payment' }}</span><span class="brk-val">+ {{ formatCurrency(ap.amount) }}</span>
         </div>
-        <div v-if="fullSurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+4%)</span><span class="brk-val">+ {{ formatCurrency(fullSurchargeAmt) }}</span></div>
+        <div v-if="fullSurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+{{ ccSurchargeFull }}%)</span><span class="brk-val">+ {{ formatCurrency(fullSurchargeAmt) }}</span></div>
 
         <div class="grand-row">
           <div class="grand-lbl">GRAND TOTAL</div>
@@ -237,10 +243,13 @@
                 </select>
               </div>
             </div>
-            <label class="cc-surcharge-check">
-              <input type="checkbox" v-model="ccSurchargeFull" />
-              <span>+4% Credit Card Surcharge</span>
-            </label>
+            <div class="cc-surcharge-check">
+              <span>Credit Card Surcharge</span>
+              <select v-model.number="ccSurchargeFull" class="cc-rate-sel">
+                <option :value="0">None</option>
+                <option v-for="r in ccSurchargeRates" :key="r" :value="r">+{{ r }}%</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -276,6 +285,12 @@
           </button>
           <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
             <v-icon size="13">mdi-facebook</v-icon> Facebook
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'whatsapp' }" @click="salesChannel = 'whatsapp'">
+            <v-icon size="13">mdi-whatsapp</v-icon> WhatsApp
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'viber' }" @click="salesChannel = 'viber'">
+            <v-icon size="13">mdi-phone-message-outline</v-icon> Viber
           </button>
         </div>
 
@@ -349,7 +364,7 @@
         <div v-for="(ap, idx) in validInstAdditionalPayments" :key="'brk-iap-' + idx" class="brk-row">
           <span>{{ ap.label || 'Additional Payment' }}</span><span class="brk-val">+ {{ formatCurrency(ap.amount) }}</span>
         </div>
-        <div v-if="layawaySurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+4%)</span><span class="brk-val">+ {{ formatCurrency(layawaySurchargeAmt) }}</span></div>
+        <div v-if="layawaySurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+{{ instCcSurcharge }}%)</span><span class="brk-val">+ {{ formatCurrency(layawaySurchargeAmt) }}</span></div>
 
         <div class="grid-2" style="margin-top:10px">
           <div>
@@ -378,10 +393,13 @@
           </div>
         </div>
 
-        <label v-if="instPayMethod === 'credit_card'" class="cc-surcharge-check">
-          <input type="checkbox" v-model="instCcSurcharge" />
-          <span>+4% Credit Card Surcharge</span>
-        </label>
+        <div v-if="instPayMethod === 'credit_card'" class="cc-surcharge-check">
+          <span>Credit Card Surcharge</span>
+          <select v-model.number="instCcSurcharge" class="cc-rate-sel">
+            <option :value="0">None</option>
+            <option v-for="r in ccSurchargeRates" :key="r" :value="r">+{{ r }}%</option>
+          </select>
+        </div>
 
         <div v-if="instDP && instTerm" class="install-summary">
           <div class="inst-sum-row"><span>Balance after DP</span><span>{{ formatCurrency(instBalance) }}</span></div>
@@ -414,6 +432,12 @@
           </button>
           <button class="channel-tab" :class="{ sel: salesChannel === 'facebook' }" @click="salesChannel = 'facebook'">
             <v-icon size="13">mdi-facebook</v-icon> Facebook
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'whatsapp' }" @click="salesChannel = 'whatsapp'">
+            <v-icon size="13">mdi-whatsapp</v-icon> WhatsApp
+          </button>
+          <button class="channel-tab" :class="{ sel: salesChannel === 'viber' }" @click="salesChannel = 'viber'">
+            <v-icon size="13">mdi-phone-message-outline</v-icon> Viber
           </button>
         </div>
 
@@ -487,7 +511,7 @@
         <div v-for="(ap, idx) in validIpAdditionalPayments" :key="'brk-ipap-' + idx" class="brk-row">
           <span>{{ ap.label || 'Additional Payment' }}</span><span class="brk-val">+ {{ formatCurrency(ap.amount) }}</span>
         </div>
-        <div v-if="ipSurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+4%)</span><span class="brk-val">+ {{ formatCurrency(ipSurchargeAmt) }}</span></div>
+        <div v-if="ipSurchargeAmt > 0" class="brk-row"><span>Credit Card Surcharge (+{{ ipCcSurcharge }}%)</span><span class="brk-val">+ {{ formatCurrency(ipSurchargeAmt) }}</span></div>
 
         <div class="grid-2" style="margin-top:10px">
           <div>
@@ -516,10 +540,13 @@
           </div>
         </div>
 
-        <label v-if="ipPayMethod === 'credit_card'" class="cc-surcharge-check">
-          <input type="checkbox" v-model="ipCcSurcharge" />
-          <span>+4% Credit Card Surcharge</span>
-        </label>
+        <div v-if="ipPayMethod === 'credit_card'" class="cc-surcharge-check">
+          <span>Credit Card Surcharge</span>
+          <select v-model.number="ipCcSurcharge" class="cc-rate-sel">
+            <option :value="0">None</option>
+            <option v-for="r in ccSurchargeRates" :key="r" :value="r">+{{ r }}%</option>
+          </select>
+        </div>
 
         <div v-if="ipDP && ipTerm" class="install-summary">
           <div class="inst-sum-row"><span>Balance after DP</span><span>{{ formatCurrency(ipBalance) }}</span></div>
@@ -577,7 +604,7 @@
             <span>{{ ap.label }}</span><span>+ {{ formatCurrency(ap.amount) }}</span>
           </div>
           <div v-if="receiptData.ccSurchargeAmt > 0" class="rb-row">
-            <span>Credit Card Surcharge (+4%)</span><span>+ {{ formatCurrency(receiptData.ccSurchargeAmt) }}</span>
+            <span>Credit Card Surcharge{{ receiptData.ccSurchargeRate ? ' (+' + receiptData.ccSurchargeRate + '%)' : '' }}</span><span>+ {{ formatCurrency(receiptData.ccSurchargeAmt) }}</span>
           </div>
         </div>
 
@@ -730,7 +757,8 @@ export default {
       discountAmount: 0,
       discountCapped: false,
       payMethod: "cash",
-      ccSurchargeFull: false,
+      ccSurchargeFull: 0, // surcharge rate in %, 0 = none
+      ccSurchargeRates: [3, 4, 5, 6, 9, 12],
       additionalPayments: [],
       amountTendered: null,
       creditCardTerminal: "",
@@ -752,7 +780,7 @@ export default {
       instTerm: null,
       instRate: 0,
       instPayMethod: "cash",
-      instCcSurcharge: false,
+      instCcSurcharge: 0,
       instAdditionalPayments: [],
       instNotes: "",
       customerResults: [],
@@ -768,7 +796,7 @@ export default {
       ipTerm: null,
       ipRate: 0,
       ipPayMethod: "cash",
-      ipCcSurcharge: false,
+      ipCcSurcharge: 0,
       ipAdditionalPayments: [],
       ipNotes: "",
       ipCustomerResults: [],
@@ -812,7 +840,7 @@ export default {
       return this.grandTotal + this.additionalPaymentsTotal;
     },
     fullSurchargeAmt() {
-      return (this.payMethod === "credit_card" && this.ccSurchargeFull) ? this.fullBaseTotal * 0.04 : 0;
+      return (this.payMethod === "credit_card" && this.ccSurchargeFull > 0) ? this.fullBaseTotal * (this.ccSurchargeFull / 100) : 0;
     },
     fullChargeTotal() {
       return this.fullBaseTotal + this.fullSurchargeAmt;
@@ -830,7 +858,7 @@ export default {
       return this.grandTotal + this.instAdditionalPaymentsTotal;
     },
     layawaySurchargeAmt() {
-      return (this.instPayMethod === "credit_card" && this.instCcSurcharge) ? this.layawayBaseTotal * 0.04 : 0;
+      return (this.instPayMethod === "credit_card" && this.instCcSurcharge > 0) ? this.layawayBaseTotal * (this.instCcSurcharge / 100) : 0;
     },
     layawayChargeTotal() {
       return this.layawayBaseTotal + this.layawaySurchargeAmt;
@@ -854,7 +882,7 @@ export default {
       return this.grandTotal + this.ipAdditionalPaymentsTotal;
     },
     ipSurchargeAmt() {
-      return (this.ipPayMethod === "credit_card" && this.ipCcSurcharge) ? this.ipBaseTotal * 0.04 : 0;
+      return (this.ipPayMethod === "credit_card" && this.ipCcSurcharge > 0) ? this.ipBaseTotal * (this.ipCcSurcharge / 100) : 0;
     },
     ipChargeTotal() {
       return this.ipBaseTotal + this.ipSurchargeAmt;
@@ -1296,7 +1324,7 @@ export default {
 
         const payNumRes = await this.axiosCall("/payments/generate-number", "GET");
         const payNotes = this.payMethod === "credit_card"
-          ? `Terminal: ${this.creditCardTerminal} | Invoice: ${this.invoiceNumber} | Card: ${this.cardType}` + (this.fullSurchargeAmt > 0 ? ` | +4% Surcharge: ${this.formatCurrency(this.fullSurchargeAmt)}` : "")
+          ? `Terminal: ${this.creditCardTerminal} | Invoice: ${this.invoiceNumber} | Card: ${this.cardType}` + (this.fullSurchargeAmt > 0 ? ` | +${this.ccSurchargeFull}% Surcharge: ${this.formatCurrency(this.fullSurchargeAmt)}` : "")
           : this.payMethod === "bank_transfer"
           ? `Bank: ${this.bankName}`
           : undefined;
@@ -1348,6 +1376,7 @@ export default {
           taxAmount: 0,
           additionalPayments: this.validAdditionalPayments.map((p) => ({ label: p.label || "Additional Payment", amount: Number(p.amount) })),
           ccSurchargeAmt: this.fullSurchargeAmt,
+          ccSurchargeRate: this.fullSurchargeAmt > 0 ? this.ccSurchargeFull : 0,
           totalAmount: this.fullChargeTotal,
           amountPaid: this.amountTendered,
           change: this.change,
@@ -1509,6 +1538,7 @@ export default {
           taxAmount: 0,
           additionalPayments: this.validInstAdditionalPayments.map((p) => ({ label: p.label || "Additional Payment", amount: Number(p.amount) })),
           ccSurchargeAmt: this.layawaySurchargeAmt,
+          ccSurchargeRate: this.layawaySurchargeAmt > 0 ? this.instCcSurcharge : 0,
           totalAmount: installTotal,
           amountPaid: this.instDP,
           change: 0,
@@ -1671,6 +1701,7 @@ export default {
           taxAmount: 0,
           additionalPayments: this.validIpAdditionalPayments.map((p) => ({ label: p.label || "Additional Payment", amount: Number(p.amount) })),
           ccSurchargeAmt: this.ipSurchargeAmt,
+          ccSurchargeRate: this.ipSurchargeAmt > 0 ? this.ipCcSurcharge : 0,
           totalAmount: installTotal,
           amountPaid: this.ipDP,
           change: 0,
@@ -1697,7 +1728,7 @@ export default {
       this.discountAmount = 0;
       this.discountCapped = false;
       this.payMethod = "cash";
-      this.ccSurchargeFull = false;
+      this.ccSurchargeFull = 0;
       this.additionalPayments = [];
       this.amountTendered = null;
       this.creditCardTerminal = "";
@@ -1715,7 +1746,7 @@ export default {
       this.instTerm = null;
       this.instRate = 0;
       this.instPayMethod = "cash";
-      this.instCcSurcharge = false;
+      this.instCcSurcharge = 0;
       this.instAdditionalPayments = [];
       this.instNotes = "";
       this.ipCustomer = "";
@@ -1727,7 +1758,7 @@ export default {
       this.ipTerm = null;
       this.ipRate = 0;
       this.ipPayMethod = "cash";
-      this.ipCcSurcharge = false;
+      this.ipCcSurcharge = 0;
       this.ipAdditionalPayments = [];
       this.ipNotes = "";
       this.errorMsg = "";
@@ -1813,7 +1844,7 @@ ${itemLines}
 <div class="row"><span>Subtotal</span><span>${fmt(r.subtotal)}</span></div>
 ${r.discountAmount > 0 ? `<div class="row"><span>Discount</span><span>-${fmt(r.discountAmount)}</span></div>` : ""}
 ${additionalPaymentLines}
-${r.ccSurchargeAmt > 0 ? `<div class="row"><span>Credit Card Surcharge (+4%)</span><span>+${fmt(r.ccSurchargeAmt)}</span></div>` : ""}
+${r.ccSurchargeAmt > 0 ? `<div class="row"><span>Credit Card Surcharge${r.ccSurchargeRate ? ` (+${r.ccSurchargeRate}%)` : ""}</span><span>+${fmt(r.ccSurchargeAmt)}</span></div>` : ""}
 <hr class="hrs">
 <div class="total-row"><span>TOTAL</span><span>${fmt(r.totalAmount)}</span></div>
 <hr class="hr">
@@ -1873,6 +1904,7 @@ ${payLines}
         taxAmt: 0,
         additionalPayments: r.additionalPayments || [],
         ccSurchargeAmt: r.ccSurchargeAmt || 0,
+        ccSurchargeRate: r.ccSurchargeRate || 0,
         totalAmount: r.totalAmount,
         paymentLines,
         branchVatTin: this.branchInfo?.vatTin || null,
@@ -2278,8 +2310,10 @@ ${payLines}
   margin-top: 10px; font-size: 12px; color: #6B4A30;
   font-family: 'Outfit', sans-serif; cursor: pointer; user-select: none;
 }
-.cc-surcharge-check input[type="checkbox"] {
-  width: 15px; height: 15px; accent-color: #9B6B3A; cursor: pointer;
+.cc-rate-sel {
+  border: 1px solid rgba(155,107,58,0.3); border-radius: 7px; background: #FDFAF6;
+  color: #3A2515; font-family: 'Outfit', sans-serif; font-size: 12px;
+  padding: 4px 8px; outline: none; cursor: pointer;
 }
 
 /* Additional Payments */
