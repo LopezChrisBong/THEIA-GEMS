@@ -178,7 +178,7 @@
             <span class="rv-val">+ ₱{{ formatNumber(ap.amount) }}</span>
           </div>
           <div class="rv-row" v-if="viewCcSurchargeAmt > 0">
-            <span class="rv-lbl">Credit Card Surcharge (+4%)</span>
+            <span class="rv-lbl">Credit Card Surcharge{{ viewCcSurchargeRate ? ' (+' + viewCcSurchargeRate + '%)' : '' }}</span>
             <span class="rv-val">+ ₱{{ formatNumber(viewCcSurchargeAmt) }}</span>
           </div>
         </div>
@@ -297,6 +297,10 @@ export default {
       if (!this.viewData) return 0;
       return this.deriveCcSurcharge(this.viewData.sale || {}, this.viewIsCreditCard, this.viewAdditionalPaymentsTotal);
     },
+    viewCcSurchargeRate() {
+      if (!this.viewData) return 0;
+      return this.deriveCcSurchargeRate(this.viewData.sale || {}, this.viewCcSurchargeAmt, this.viewAdditionalPaymentsTotal);
+    },
   },
   mounted() {
     this.initialize();
@@ -366,6 +370,15 @@ export default {
       const implied = Number(sale.totalAmount || 0) - baseTotal;
       return implied > 0.01 ? implied : 0;
     },
+    // The rate is not stored either; infer it from the surcharge amount. Only report it when it
+    // lands on one of the POS surcharge options, otherwise show the label without a percentage.
+    deriveCcSurchargeRate(sale, surchargeAmt, additionalPaymentsTotal = 0) {
+      const baseTotal = Number(sale.subtotal || 0) - Number(sale.discountAmount || 0) + Number(additionalPaymentsTotal || 0);
+      if (!(surchargeAmt > 0) || !(baseTotal > 0)) return 0;
+      const rate = (surchargeAmt / baseTotal) * 100;
+      const match = [3, 4, 5, 6, 9, 12].find((r) => Math.abs(rate - r) < 0.05);
+      return match || 0;
+    },
     formatJewelryDetails(ji) {
       return [
         ji.category?.categoryName ? `Category: ${ji.category.categoryName}` : null,
@@ -404,6 +417,7 @@ export default {
       const taxAmt = Number(sale.taxAmount || 0);
       const changeAmt = Number(sale.changeAmount || 0);
       const ccSurchargeAmt = this.deriveCcSurcharge(sale, isCreditCard, additionalPaymentsTotal);
+      const ccSurchargeRate = this.deriveCcSurchargeRate(sale, ccSurchargeAmt, additionalPaymentsTotal);
       const reprints = item.reprintCount || 0;
 
       const itemLines = saleItems.length
@@ -468,7 +482,7 @@ ${itemLines}
 <div class="row"><span>Subtotal</span><span>${fmt(sale.subtotal)}</span></div>
 ${discountAmt > 0 ? `<div class="row"><span>Discount</span><span>-${fmt(discountAmt)}</span></div>` : ""}
 ${additionalPayments.map((ap) => `<div class="row"><span>${ap.label}</span><span>+${fmt(ap.amount)}</span></div>`).join("")}
-${ccSurchargeAmt > 0 ? `<div class="row"><span>Credit Card Surcharge (+4%)</span><span>+${fmt(ccSurchargeAmt)}</span></div>` : ""}
+${ccSurchargeAmt > 0 ? `<div class="row"><span>Credit Card Surcharge${ccSurchargeRate ? ` (+${ccSurchargeRate}%)` : ""}</span><span>+${fmt(ccSurchargeAmt)}</span></div>` : ""}
 ${taxAmt > 0 ? `<div class="row"><span>VAT (12%)</span><span>${fmt(taxAmt)}</span></div>` : ""}
 <hr class="hrs">
 <div class="total-row"><span>TOTAL</span><span>${fmt(sale.totalAmount)}</span></div>
@@ -511,6 +525,7 @@ ${payLines}
       const taxAmt = Number(sale.taxAmount || 0);
       const changeAmt = Number(sale.changeAmount || 0);
       const ccSurchargeAmt = this.deriveCcSurcharge(sale, isCreditCard, additionalPaymentsTotal);
+      const ccSurchargeRate = this.deriveCcSurchargeRate(sale, ccSurchargeAmt, additionalPaymentsTotal);
       const reprints = item.reprintCount || 0;
 
       const items = saleItems.length
@@ -544,6 +559,7 @@ ${payLines}
         taxAmt,
         additionalPayments,
         ccSurchargeAmt,
+        ccSurchargeRate,
         totalAmount: sale.totalAmount,
         paymentLines,
         branchVatTin: sale.branch?.vatTin || null,
