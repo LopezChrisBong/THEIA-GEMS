@@ -5,6 +5,8 @@ const nodeModules = path.resolve(__dirname, 'node_modules')
 
 module.exports = defineConfig({
   transpileDependencies: true,
+  // No source maps in production: cuts build memory (the QA server ran out of RAM) and keeps source private
+  productionSourceMap: false,
   configureWebpack: {
     resolve: {
       symlinks: false,
