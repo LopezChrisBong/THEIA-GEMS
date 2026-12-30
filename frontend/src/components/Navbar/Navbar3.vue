@@ -20,6 +20,9 @@
           <div v-show="!rail" class="logo-text">
             <div class="logo-name">Theia Gems</div>
             <div class="logo-tag">Point of Sale</div>
+            <div v-if="branchLabel" class="logo-branch">
+              <v-icon size="11" class="logo-branch-icon">mdi-map-marker-outline</v-icon>{{ branchLabel }}
+            </div>
           </div>
         </div>
 
@@ -195,6 +198,7 @@ export default {
       notifAccess: false,
       interval: null,
       profImg: null,
+      branchLabel: "",
     };
   },
 
@@ -228,6 +232,7 @@ export default {
   mounted() {
     this.loadMenu();
     this.initNotifications();
+    this.loadBranch();
   },
 
   beforeUnmount() {
@@ -281,6 +286,18 @@ export default {
           else this.userType = "employee";
         },
       );
+    },
+
+    // Shows which branch the logged-in account belongs to; owner accounts have no branch.
+    loadBranch() {
+      const branchId = this.$store.state.user?.branchId;
+      if (!branchId) {
+        this.branchLabel = "All Branches";
+        return;
+      }
+      this.axiosCall(`/branches/${branchId}`, "GET").then((res) => {
+        if (res?.data?.branchName) this.branchLabel = res.data.branchName;
+      });
     },
 
     initNotifications() {
@@ -400,6 +417,22 @@ export default {
   text-transform: uppercase;
   color: rgba(253,250,246,0.5);
   margin-top: 2px;
+}
+
+.logo-branch {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FDFAF6;
+}
+
+.logo-branch-icon {
+  color: rgba(253,250,246,0.8) !important;
 }
 
 .nav-divider {
