@@ -266,10 +266,10 @@ export default {
 </head><body>
 ${d.isTest ? '<div class="test-banner">*** TEST PRINT — NOT A REAL RECEIPT ***</div>' : ""}
 <div class="center">
-  ${d.branchVatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${d.branchVatTin}</div>` : ""}
-  ${d.branchAddress ? `<div class="hdr-addr">${d.branchAddress}</div>` : ""}
   <div class="brand">THEIA GEMS</div>
   <div class="sub">FINE JEWELRY</div>
+  ${d.branchVatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${d.branchVatTin}</div>` : ""}
+  ${d.branchAddress ? `<div class="hdr-addr">${d.branchAddress}</div>` : ""}
 </div>
 <hr class="hrs">
 <div class="meta">Receipt: <b>${d.receiptNumber}</b></div>

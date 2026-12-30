@@ -1052,10 +1052,10 @@ export default {
 </style>
 </head><body>
 <div class="center">
-  ${sale.branch?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${sale.branch.vatTin}</div>` : ""}
-  ${sale.branch?.address ? `<div class="hdr-addr">${sale.branch.address}</div>` : ""}
   <div class="brand">THEIA GEMS</div>
   <div class="sub">FINE JEWELRY</div>
+  ${sale.branch?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${sale.branch.vatTin}</div>` : ""}
+  ${sale.branch?.address ? `<div class="hdr-addr">${sale.branch.address}</div>` : ""}
 </div>
 <hr class="hrs">
 <div class="meta">Receipt: <b>${item.receiptNumber || "N/A"}</b></div>

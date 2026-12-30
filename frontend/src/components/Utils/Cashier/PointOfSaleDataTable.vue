@@ -135,7 +135,10 @@
           </button>
         </div>
 
-        <div class="fld-lbl" style="margin-top:12px">Customer <span class="req">*</span></div>
+        <div class="fld-lbl fld-lbl-row" style="margin-top:12px">
+          <span>Customer <span class="req">*</span></span>
+          <button type="button" class="btn-add-cust" @click="openNewCustomer('full')">+ Add New</button>
+        </div>
         <div class="cust-wrap" @click.stop>
           <input
             v-model="fullCustSearch"
@@ -302,7 +305,10 @@
           Customer information is required for layaway purchases.
         </div>
 
-        <div class="fld-lbl">Customer <span class="req">*</span></div>
+        <div class="fld-lbl fld-lbl-row">
+          <span>Customer <span class="req">*</span></span>
+          <button type="button" class="btn-add-cust" @click="openNewCustomer('inst')">+ Add New</button>
+        </div>
         <div class="cust-wrap" @click.stop>
           <input
             v-model="instCustomer"
@@ -449,7 +455,10 @@
           Customer information is required for installment purchases.
         </div>
 
-        <div class="fld-lbl">Customer <span class="req">*</span></div>
+        <div class="fld-lbl fld-lbl-row">
+          <span>Customer <span class="req">*</span></span>
+          <button type="button" class="btn-add-cust" @click="openNewCustomer('ip')">+ Add New</button>
+        </div>
         <div class="cust-wrap" @click.stop>
           <input
             v-model="ipCustomer"
@@ -732,16 +741,24 @@
         <div class="item-detail-row item-detail-cert"><span>Certificate Details</span><span>{{ itemDetailData?.certificateDetails || '—' }}</span></div>
       </div>
     </div>
+
+    <!-- Add a customer without leaving the POS -->
+    <CustomersDialog :data="newCustData" action="Add" />
   </div>
 </template>
 
 <script>
 import { downloadReceiptPdf, money } from "@/utils/receiptPdf";
+import eventBus from "@/eventBus";
+import CustomersDialog from "@/components/Dialogs/Forms/CustomersDialog.vue";
 
 export default {
   name: "PointOfSaleDataTable",
+  components: { CustomersDialog },
   data() {
     return {
+      newCustData: null,
+      newCustTarget: null, // which payment form asked for the new customer: full | inst | ip
       currentTime: "--:--",
       timeInterval: null,
       savingPdf: false,
@@ -905,8 +922,10 @@ export default {
     this.$nextTick(() => this.focusSearch());
     this._scanListener = this.handleGlobalKey;
     window.addEventListener('keydown', this._scanListener);
+    eventBus.on("customerCreated", this.onCustomerCreated);
   },
   beforeUnmount() {
+    eventBus.off("customerCreated", this.onCustomerCreated);
     clearInterval(this.timeInterval);
     clearTimeout(this.custTimer);
     clearTimeout(this.fullCustTimer);
@@ -1140,6 +1159,24 @@ export default {
       this.instPhone = c.phone || this.instPhone;
       this.instAddress = c.address || this.instAddress;
       this.showCustomerDropdown = false;
+    },
+    // Open the Customers form, pre-filled with whatever was typed in that form's search box.
+    openNewCustomer(target) {
+      this.newCustTarget = target;
+      const typed = (target === "full" ? this.fullCustSearch : target === "inst" ? this.instCustomer : this.ipCustomer) || "";
+      const parts = typed.trim().split(/\s+/).filter(Boolean);
+      const lastName = parts.length > 1 ? parts.pop() : "";
+      const prefill = { id: null, firstName: parts.join(" ") || null, lastName: lastName || null };
+      if (target === "inst") Object.assign(prefill, { phone: this.instPhone || null, address: this.instAddress || null });
+      if (target === "ip") Object.assign(prefill, { phone: this.ipPhone || null, address: this.ipAddress || null });
+      this.newCustData = prefill; // a new object each time re-opens the dialog
+    },
+    onCustomerCreated(c) {
+      if (!c || !this.newCustTarget) return;
+      if (this.newCustTarget === "full") this.selectFullCustomer(c);
+      else if (this.newCustTarget === "inst") this.selectCustomer(c);
+      else if (this.newCustTarget === "ip") this.selectIpCustomer(c);
+      this.newCustTarget = null;
     },
     searchCustomersFull() {
       clearTimeout(this.fullCustTimer);
@@ -1828,10 +1865,10 @@ export default {
 </style>
 </head><body>
 <div class="center">
-  ${this.branchInfo?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${this.branchInfo.vatTin}</div>` : ""}
-  ${this.branchInfo?.address ? `<div class="hdr-addr">${this.branchInfo.address}</div>` : ""}
   <div class="brand">THEIA GEMS</div>
   <div class="sub">FINE JEWELRY</div>
+  ${this.branchInfo?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${this.branchInfo.vatTin}</div>` : ""}
+  ${this.branchInfo?.address ? `<div class="hdr-addr">${this.branchInfo.address}</div>` : ""}
 </div>
 <hr class="hrs">
 <div class="meta">Receipt: <b>${r.receiptNumber}</b></div>
@@ -2190,6 +2227,13 @@ ${payLines}
 }
 
 /* Fields */
+.fld-lbl-row { display: flex; align-items: center; justify-content: space-between; }
+.btn-add-cust {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: 600; color: #9B6B3A; font-family: 'Outfit', sans-serif;
+}
+.btn-add-cust:hover { color: #6B4A30; text-decoration: underline; }
 .fld-lbl {
   font-size: 10px; letter-spacing: 0.13em;
   text-transform: uppercase; color: #9A7858; margin-bottom: 5px;

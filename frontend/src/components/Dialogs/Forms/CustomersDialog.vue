@@ -267,8 +267,14 @@ export default {
           this.dateOfBirth = data.dateOfBirth ? this.formatDateForInput(data.dateOfBirth) : null;
           this.isRepeatBuyer = data.isRepeatBuyer || false;
         } else {
-          // Adding new customer
+          // Adding new customer (the POS may pre-fill name/phone/address)
           this.resetForm();
+          if (data) {
+            this.firstName = data.firstName || null;
+            this.lastName = data.lastName || null;
+            this.phone = data.phone || null;
+            this.address = data.address || null;
+          }
         }
       },
       deep: true,
@@ -304,6 +310,11 @@ export default {
       if (!valid) return;
 
       this.loading = true;
+      // Same code generation the POS layaway/installment flow uses, so new customers never get a blank code
+      if (!this.customerCode) {
+        const codeRes = await this.axiosCall("/customers/generate-code", "GET").catch(() => null);
+        this.customerCode = codeRes?.data || null;
+      }
       const data = {
         customerCode: this.customerCode || null,
         firstName: this.firstName,
@@ -323,6 +334,7 @@ export default {
             this.fadeAwayMessage.type = "success";
             this.fadeAwayMessage.header = "Success";
             this.fadeAwayMessage.message = "Customer created successfully";
+            eventBus.emit("customerCreated", res.data);
             this.closeD();
           } else {
             this.fadeAwayMessage.show = true;

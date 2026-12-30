@@ -465,10 +465,10 @@ export default {
 </style>
 </head><body>
 <div class="center">
-  ${sale.branch?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${sale.branch.vatTin}</div>` : ""}
-  ${sale.branch?.address ? `<div class="hdr-addr">${sale.branch.address}</div>` : ""}
   <div class="brand">THEIA GEMS</div>
   <div class="sub">FINE JEWELRY</div>
+  ${(item.branch || sale.branch)?.vatTin ? `<div class="hdr-tin">VAT Reg. TIN: ${(item.branch || sale.branch).vatTin}</div>` : ""}
+  ${(item.branch || sale.branch)?.address ? `<div class="hdr-addr">${(item.branch || sale.branch).address}</div>` : ""}
 </div>
 <hr class="hrs">
 <div class="meta">Receipt: <b>${item.receiptNumber}</b></div>
@@ -562,8 +562,8 @@ ${payLines}
         ccSurchargeRate,
         totalAmount: sale.totalAmount,
         paymentLines,
-        branchVatTin: sale.branch?.vatTin || null,
-        branchAddress: sale.branch?.address || null,
+        branchVatTin: (item.branch || sale.branch)?.vatTin || null,
+        branchAddress: (item.branch || sale.branch)?.address || null,
       };
     },
 
